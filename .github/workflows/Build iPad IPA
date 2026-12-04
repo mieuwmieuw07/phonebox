@@ -1,0 +1,28 @@
+name: Build iPad IPA
+on: [workflow_dispatch]
+
+jobs:
+  build-ipa:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build Device Archive
+        working-directory: ios/PhoneBox
+        run: |
+          xcodebuild -scheme PhoneBox \
+            -destination 'generic/platform=iOS' \
+            -configuration Release \
+            -archivePath build/PhoneBox.xcarchive \
+            CODE_SIGNING_ALLOWED=NO \
+            archive
+      - name: Package IPA
+        working-directory: ios/PhoneBox
+        run: |
+          mkdir -p build/Payload
+          cp -r build/PhoneBox.xcarchive/Products/Applications/PhoneBox.app build/Payload/
+          cd build && zip -r PhoneBox.ipa Payload
+      - name: Upload IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: PhoneBox-iPad-IPA
+          path: ios/PhoneBox/build/PhoneBox.ipa
